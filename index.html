@@ -4,6 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
     <title>SPIKY PRO - منصة البث الترفيهي</title>
+    <meta name="theme-color" content="#0f0f0f">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="SPIKY PRO">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+    <link rel="apple-touch-icon" href="icon-192.png">
     <!-- Fonts & Icons -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -64,6 +72,15 @@
         body.light-theme .list-item {
             background-color: var(--light-gray);
         }
+
+        .install-app-btn {
+            display: none; align-items: center; gap: 7px; border: 1px solid #E50914;
+            background: #E50914; color: #fff; border-radius: 8px; padding: 8px 11px;
+            font-weight: 700; cursor: pointer; white-space: nowrap; font-size: 12px;
+        }
+        .install-app-btn.show { display: inline-flex; }
+        .install-app-btn:active { transform: scale(.97); }
+        @media (max-width: 390px) { .install-app-btn { padding: 8px; } .install-app-btn .install-label { display:none; } }
 
         /* Header - محسن للهواتف */
         .header {
@@ -910,6 +927,9 @@
                 <input type="text" placeholder="بحث..." id="searchInput" onkeypress="handleSearchKeyPress(event)">
             
             </div>
+            <button class="install-app-btn" id="installAppBtn" type="button" aria-label="تثبيت التطبيق">
+                <i class="fas fa-download"></i><span class="install-label">تثبيت التطبيق</span>
+            </button>
             <button class="theme-toggle" onclick="toggleTheme()" id="themeToggle">
                 <i class="fas fa-moon"></i>
             </button>
@@ -1466,6 +1486,36 @@
             watchHistory.push(item);
             if (watchHistory.length > 20) watchHistory.shift();
             localStorage.setItem('watchHistory', JSON.stringify(watchHistory));
+        }
+
+        // PWA: install prompt and offline app shell
+        let deferredInstallPrompt = null;
+        const installButton = document.getElementById('installAppBtn');
+        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        if (!isStandalone && installButton) {
+            installButton.classList.add('show');
+            installButton.addEventListener('click', async () => {
+                if (deferredInstallPrompt) {
+                    deferredInstallPrompt.prompt();
+                    await deferredInstallPrompt.userChoice;
+                    deferredInstallPrompt = null;
+                    installButton.classList.remove('show');
+                } else {
+                    alert('لتثبيت التطبيق: افتح قائمة المتصفح ⋮ ثم اختر "Install app" أو "Add to Home screen".');
+                }
+            });
+        }
+        window.addEventListener('beforeinstallprompt', (event) => {
+            event.preventDefault();
+            deferredInstallPrompt = event;
+            if (installButton && !isStandalone) installButton.classList.add('show');
+        });
+        window.addEventListener('appinstalled', () => {
+            if (installButton) installButton.classList.remove('show');
+            deferredInstallPrompt = null;
+        });
+        if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+            window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(err => console.warn('Service worker:', err)));
         }
     </script>
 </body>
